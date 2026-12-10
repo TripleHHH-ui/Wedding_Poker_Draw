@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding Poker Draw</title>
+<meta name="claude:search" content="A nine-round poker card draw game for a party host to run on a big screen. One large button spins slot machine style reels that land on random numbers, suits or cards for each target hand, from a pair up to a royal flush, with no card repeated and as few repeated numbers as possible. Soft cream and gold look with thin elegant lettering. Also known as a poker hand lucky draw or card dealing game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Italiana&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#f7f1e8; --paper:#fcf8f1; --ink:#2a251f; --gold:#a8814b; --gold-deep:#8a6836;
+  --gold-soft:#dcc7a4; --muted:#6f675e; --line:#e6dccd; --red:#9b3b3b;
+  --serif:'Cormorant Garamond','Cormorant',Georgia,serif;
+  --display:'Italiana','Cormorant Garamond',Georgia,serif;
+  --sans:'Jost','Helvetica Neue',Arial,sans-serif;
+  --cw:clamp(54px,min(15.5vw,18vh),200px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--ink);background:var(--cream);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font-family:inherit}
+
+/* ---------- background: sandstone facade + palms under a cream veil ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#e3e6e2 0%,#eddcbe 38%,#e5d1ae 100%)}
+.bg svg{position:absolute;inset:0;width:100%;height:100%}
+.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(248,243,235,.85),rgba(246,238,226,.92))}
+.sp{position:absolute;width:var(--s);height:var(--s);opacity:0;animation:twinkle var(--d) ease-in-out infinite;animation-delay:var(--dl)}
+.sp::before,.sp::after{content:"";position:absolute;left:50%;top:50%;background:var(--c);transform:translate(-50%,-50%)}
+.sp::before{width:100%;height:1px}.sp::after{width:1px;height:100%}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.5) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+
+/* ---------- nav ---------- */
+.nav{position:sticky;top:0;z-index:20;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,56px);background:rgba(249,244,237,.93);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.brand{font-family:var(--display);font-size:20px;letter-spacing:.08em}
+.nav nav a{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);text-decoration:none;margin-left:clamp(16px,3vw,40px);padding:8px 0;transition:color .2s}
+.nav nav a:hover{color:var(--gold-deep)}
+
+/* ---------- hero ---------- */
+.hero{min-height:calc(100vh - 62px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 20px 34px;text-align:center;scroll-margin-top:62px}
+.eyebrow{font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:var(--gold);padding-left:.38em}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(38px,min(6.4vw,9.5vh),88px);line-height:1.1;letter-spacing:.015em;margin-top:12px;transition:opacity .35s,transform .35s}
+h1.swap{opacity:0;transform:translateY(8px)}
+.rule-text{font-family:var(--serif);font-style:italic;font-size:clamp(16px,2vw,22px);color:var(--muted);margin-top:4px}
+.gold-rule{width:48px;height:1px;background:var(--gold);margin:14px auto 16px}
+
+.progress{list-style:none;display:flex;gap:clamp(10px,2.6vw,36px);justify-content:center}
+.progress li{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:clamp(22px,4vw,56px)}
+.progress .n{font-family:var(--serif);font-weight:300;font-size:clamp(24px,3.4vw,44px);line-height:1;color:var(--gold);font-variant-numeric:oldstyle-nums;font-feature-settings:"onum" 1;opacity:.3;transition:opacity .5s,transform .5s}
+.progress .l{font-size:clamp(8px,.78vw,10px);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding-left:.2em;white-space:nowrap}
+.progress .done .n{opacity:.95}
+.progress .current .n{opacity:1;transform:scale(1.16)}
+.progress .current .l{color:var(--gold-deep)}
+
+.stage{display:flex;justify-content:center;gap:calc(var(--cw)*.14);margin:20px 0 6px;min-height:calc(var(--cw)*1.4);perspective:1400px}
+
+/* ---------- playing cards ---------- */
+.card{width:var(--cw);height:calc(var(--cw)*1.4);position:relative;flex:none}
+.card.enter,.reel.enter{animation:dealIn .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes dealIn{from{opacity:0;transform:translateY(-30px) rotate(-6deg) scale(.92)}to{opacity:1;transform:none}}
+.reel{position:relative;flex:none;width:var(--cw);height:calc(var(--cw)*1.4);overflow:hidden;border-radius:calc(var(--cw)*.07);background:var(--paper);box-shadow:0 12px 26px -12px rgba(110,80,40,.5),0 0 0 1px var(--gold-soft)}
+.reel::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(180deg,rgba(70,48,18,.34) 0,rgba(70,48,18,0) 24%,rgba(70,48,18,0) 76%,rgba(70,48,18,.34) 100%);transition:opacity .5s}
+.reel.landed::after{opacity:0}
+.reel.landed{animation:land .6s ease-out}
+@keyframes land{0%{transform:scale(1)}35%{transform:scale(1.06);box-shadow:0 0 0 2px var(--gold),0 0 34px 4px rgba(200,160,90,.55)}100%{transform:scale(1)}}
+.strip{display:flex;flex-direction:column;will-change:transform;transition:filter .4s}
+.strip.spinning{filter:blur(2.6px)}
+.strip.go{transform:translateY(calc(-100% * (var(--n) - 1) / var(--n)));transition:transform var(--dur) cubic-bezier(.25,.55,.25,1),filter .4s}
+.card.flat .front{transform:none}
+.stage.idle .card{animation:float 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*.25s)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .85s cubic-bezier(.2,.7,.2,1)}
+.card.up .card-inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:calc(var(--cw)*.07);backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--gold-soft);box-shadow:0 12px 26px -12px rgba(110,80,40,.45)}
+.back{background:
+  repeating-linear-gradient(45deg,rgba(168,129,75,.17) 0 1px,transparent 1px 9px),
+  repeating-linear-gradient(-45deg,rgba(168,129,75,.17) 0 1px,transparent 1px 9px),#f4ead9}
+.back::before{content:"";position:absolute;inset:7%;border:1px solid var(--gold);border-radius:calc(var(--cw)*.04);opacity:.7}
+.back::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--cw)*.24);height:calc(var(--cw)*.24);background:#f9f1e2;border:1px solid var(--gold);transform:translate(-50%,-50%) rotate(45deg)}
+.front{transform:rotateY(180deg);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.front.red{color:var(--red)}
+.corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--serif)}
+.corner b{font-weight:600;font-size:calc(var(--cw)*.27);font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.corner i{font-style:normal;font-size:calc(var(--cw)*.19);margin-top:calc(var(--cw)*.02)}
+.corner.tl{top:6%;left:9%}
+.corner.br{bottom:6%;right:9%;transform:rotate(180deg)}
+.pip{font-size:calc(var(--cw)*.56);line-height:1}
+.bigrank{font-family:var(--serif);font-weight:500;font-size:calc(var(--cw)*.6);line-height:1;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.qmark{font-family:var(--display);font-size:calc(var(--cw)*.74);line-height:1;color:var(--gold-deep)}
+
+.result{max-width:1100px;text-wrap:balance;min-height:3.4em;font-family:var(--serif);font-size:clamp(16px,1.75vw,23px);line-height:1.4;opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s;margin:10px 0 18px}
+.result.show{opacity:1;transform:none}
+.result .lbl{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.result.big{min-height:0;font-family:var(--display);font-size:clamp(34px,min(5vw,8vh),68px);line-height:1.1;letter-spacing:.03em;color:var(--gold-deep);margin:12px 0 32px}
+.result .sep{color:var(--gold);margin:0 .55em}
+
+/* ---------- the big emcee button ---------- */
+.draw-btn{position:relative;min-width:clamp(270px,36vw,500px);min-height:clamp(66px,10.5vh,100px);padding:0 56px 0 calc(56px + .34em);border:0;border-radius:999px;cursor:pointer;font-weight:500;font-size:clamp(15px,1.7vw,22px);letter-spacing:.34em;text-transform:uppercase;color:#fcf7ee;background:linear-gradient(180deg,#bb925a,#97713d);box-shadow:0 18px 40px -14px rgba(120,84,36,.6),inset 0 0 0 1px rgba(255,255,255,.25);transition:transform .2s,filter .2s,opacity .3s}
+.draw-btn::after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,246,228,.55);border-radius:inherit;pointer-events:none}
+.draw-btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+.draw-btn:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.draw-btn:focus-visible{outline:2px solid var(--gold-deep);outline-offset:5px}
+.draw-btn:disabled{cursor:progress;opacity:.7;filter:saturate(.7)}
+.draw-btn.pulse:not(:disabled){animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 18px 40px -14px rgba(120,84,36,.6),0 0 0 0 rgba(168,129,75,.5)}70%,100%{box-shadow:0 18px 40px -14px rgba(120,84,36,.6),0 0 0 26px rgba(168,129,75,0)}}
+.hint{margin-top:14px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.mini{margin-top:18px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
+.link{background:none;border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--gold-soft);cursor:pointer;padding:6px 2px}
+.link:hover:not(:disabled){color:var(--gold-deep)}
+.link:disabled{opacity:.35;cursor:default}
+
+/* ---------- lower sections ---------- */
+.section{max-width:1180px;margin:0 auto;padding:72px clamp(18px,4vw,48px);text-align:center;scroll-margin-top:62px}
+.section h2{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,52px);margin-top:12px}
+.section .gold-rule{margin:14px auto 0}
+.note{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--muted);margin-top:14px}
+.round-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:36px;text-align:left}
+.tile{background:rgba(252,248,241,.78);border:1px solid var(--line);border-radius:4px;padding:20px 22px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center;transition:border-color .4s,opacity .4s}
+.tile .num{grid-row:1/3;font-family:var(--serif);font-weight:300;font-size:46px;line-height:1;color:var(--gold);font-variant-numeric:oldstyle-nums;font-feature-settings:"onum" 1}
+.tile h3{font-family:var(--display);font-weight:400;font-size:25px;line-height:1.15}
+.tile p{font-size:13px;letter-spacing:.03em;color:var(--muted);margin-top:3px}
+.tile .cards{grid-column:1/-1;display:flex;gap:7px;margin-top:16px;--cw:44px;min-height:calc(var(--cw)*1.4)}
+.tile .cards .none{align-self:center;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#b3a998}
+.tile.todo{opacity:.72}
+.tile.current{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-soft)}
+.ranks{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+.rank{width:58px;height:78px;border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif);font-size:30px;line-height:1;color:#a39a8c;background:rgba(252,248,241,.55);transition:all .5s}
+.rank small{font-family:var(--sans);font-size:9px;letter-spacing:.14em;margin-top:6px;height:10px;color:var(--gold-deep)}
+.rank.used{border-color:var(--gold);color:var(--gold-deep);background:#fbf4e6}
+footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#a39a8c}
+
+/* ---------- dialog + confetti ---------- */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(42,37,31,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.dialog{background:var(--paper);border:1px solid var(--gold-soft);padding:34px 32px 28px;max-width:420px;text-align:center;box-shadow:0 30px 60px -20px rgba(60,40,10,.5)}
+.dialog h3{font-family:var(--display);font-weight:400;font-size:32px}
+.dialog p{font-family:var(--serif);font-size:19px;color:var(--muted);margin:10px 0 24px}
+.dialog .row{display:flex;gap:12px;justify-content:center}
+.btn{border:1px solid var(--gold);background:transparent;color:var(--gold-deep);padding:13px 24px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;cursor:pointer;border-radius:999px;transition:all .2s}
+.btn:hover{background:#f4e9d6}
+.btn.solid{background:linear-gradient(180deg,#bb925a,#97713d);border-color:transparent;color:#fcf7ee}
+.confetti{position:fixed;top:-20px;z-index:40;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--x),108vh,0) rotate(var(--r))}}
+
+@media (max-height:780px) and (min-width:700px){
+  :root{--cw:clamp(54px,min(15.5vw,16.5vh),200px)}
+  .hero{padding:12px 20px 14px}
+  .gold-rule{margin:10px auto 12px}
+  h1{margin-top:8px}
+  .stage{margin:12px 0 2px}
+  .result{margin:6px 0 10px;min-height:2.8em}
+  .result.big{margin:6px 0 12px}
+  .draw-btn{min-height:62px}
+  .hint{display:none}
+  .mini{margin-top:10px}
+}
+@media (max-width:620px){
+  .brand{display:none}.nav{justify-content:center}
+  .progress .l{display:none}
+  .tile .num{font-size:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <path id="frond" d="M0 0C120-70 300-50 400 40C280 6 130-2 0 0Z"/>
+      <g id="palm" fill="#8b8a68" opacity=".55">
+        <use href="#frond" transform="rotate(8) scale(1.1)"/>
+        <use href="#frond" transform="rotate(30) scale(1.2)"/>
+        <use href="#frond" transform="rotate(52) scale(1.05)"/>
+        <use href="#frond" transform="rotate(74) scale(.95)"/>
+        <use href="#frond" transform="rotate(96) scale(.8)"/>
+      </g>
+    </defs>
+    <!-- facade -->
+    <g fill="#d9c093">
+      <rect x="380" y="210" width="840" height="700" fill="#e2cda3"/>
+      <rect x="360" y="190" width="880" height="26" fill="#cdb185"/>
+      <polygon points="560,190 800,110 1040,190" fill="#d5ba8d"/>
+      <rect x="0" y="360" width="400" height="540" fill="#d4b98b"/>
+      <rect x="1200" y="360" width="400" height="540" fill="#d4b98b"/>
+      <rect x="380" y="520" width="840" height="18" fill="#c9ac7c"/>
+    </g>
+    <g fill="#8a7a62" opacity=".3">
+      <rect x="470" y="270" width="70" height="170" rx="30"/><rect x="590" y="270" width="70" height="170" rx="30"/>
+      <rect x="940" y="270" width="70" height="170" rx="30"/><rect x="1060" y="270" width="70" height="170" rx="30"/>
+      <rect x="470" y="590" width="70" height="170" rx="30"/><rect x="590" y="590" width="70" height="170" rx="30"/>
+      <rect x="940" y="590" width="70" height="170" rx="30"/><rect x="1060" y="590" width="70" height="170" rx="30"/>
+      <rect x="760" y="270" width="80" height="250" rx="38"/>
+      <rect x="80" y="450" width="60" height="150" rx="26"/><rect x="220" y="450" width="60" height="150" rx="26"/>
+      <rect x="1320" y="450" width="60" height="150" rx="26"/><rect x="1460" y="450" width="60" height="150" rx="26"/>
+    </g>
+    <use href="#palm" transform="translate(-30 -30)"/>
+    <use href="#palm" transform="translate(1630 -30) scale(-1 1)"/>
+  </svg>
+  <div class="veil"></div>
+  <div id="sparkles"></div>
+</div>
+
+<header class="nav">
+  <div class="brand">Poker Draw</div>
+  <nav>
+    <a href="#draw" data-go="draw">The Draw</a>
+    <a href="#rounds" data-go="rounds">Rounds</a>
+    <a href="#numbers" data-go="numbers">Numbers</a>
+  </nav>
+</header>
+
+<main>
+  <section id="draw" class="hero">
+    <p class="eyebrow" id="eyebrow">Nine rounds · one deck</p>
+    <h1 id="title">The Poker Draw</h1>
+    <p class="rule-text" id="ruleText">Press the button and let the reels decide.</p>
+    <div class="gold-rule"></div>
+    <ol class="progress" id="progress" aria-label="Round progress"></ol>
+    <div class="stage idle" id="stage" aria-hidden="true"></div>
+    <p class="result" id="result" role="status" aria-live="polite"></p>
+    <button class="draw-btn pulse" id="drawBtn" type="button">Begin Round 01</button>
+    <p class="hint">or press Space</p>
+    <div class="mini">
+      <button class="link" id="redrawBtn" type="button" disabled>Redraw this round</button>
+      <span aria-hidden="true">·</span>
+      <button class="link" id="newBtn" type="button">New game</button>
+      <span aria-hidden="true">·</span>
+      <button class="link" id="soundBtn" type="button" aria-pressed="true">Sound: on</button>
+    </div>
+  </section>
+
+  <section id="rounds" class="section">
+    <p class="eyebrow">The nine rounds</p>
+    <h2>Hands to Draw</h2>
+    <div class="gold-rule"></div>
+    <div class="round-grid" id="roundList"></div>
+  </section>
+
+  <section id="numbers" class="section">
+    <p class="eyebrow">Numbers drawn so far</p>
+    <h2>The Deck Tracker</h2>
+    <div class="gold-rule"></div>
+    <p class="note" id="trackerNote"></p>
+    <div class="ranks" id="rankTracker"></div>
+  </section>
+</main>
+<footer>Wedding Poker Draw</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">Start a new game?</h3>
+    <p>This clears the rounds drawn so far and shuffles a fresh deck.</p>
+    <div class="row">
+      <button class="btn" id="dlgCancel" type="button">Keep playing</button>
+      <button class="btn solid" id="dlgOk" type="button">Start over</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==PLANNER-START==
+/* Pure game logic: plans all nine hands up front.
+   cell = [rank, suit]; rank 0 = "no number shown", suit -1 = "no suit shown".
+   Rounds 1-6 show numbers only, round 7 shows a suit only, round 8 shows ? cards
+   (just the name), round 9 shows full cards. Numbers are repeated as little as
+   possible, and later rounds are allowed to repeat before earlier ones are.   */
+const HANDS=[
+  {id:'pair',     name:'A Pair',          short:'Pair',     n:2, show:'rank', desc:'2 cards of the same value'},
+  {id:'trips',    name:'Three of a Kind', short:'Three',    n:3, show:'rank', desc:'3 cards of the same value'},
+  {id:'quads',    name:'Four of a Kind',  short:'Four',     n:4, show:'rank', desc:'4 cards of the same value'},
+  {id:'twopair',  name:'Two Pairs',       short:'Two Pair', n:4, show:'rank', desc:'4 cards forming 2 different pairs'},
+  {id:'straight', name:'Straight',        short:'Straight', n:5, show:'rank', desc:'5 consecutive cards'},
+  {id:'fullhouse',name:'Full House',      short:'Full',     n:5, show:'rank', desc:'3 of a kind + 1 pair'},
+  {id:'flush',    name:'Flush',           short:'Flush',    n:5, show:'suit', desc:'All 5 cards of the same suit'},
+  {id:'sflush',   name:'Straight Flush',  short:'Str. Fl.', n:5, show:'mystery', desc:'5 consecutive cards, all of the same suit'},
+  {id:'royal',    name:'Royal Flush',     short:'Royal',    n:5, show:'full', desc:'10, J, Q, K, A — all of the same suit'}
+];
+const rnd=n=>Math.floor(Math.random()*n);
+const straightRanks=s=>[0,1,2,3,4].map(k=>{const r=s+k;return r===14?1:r;});   // s=1 (A-5) … s=10 (10-A)
+const hi=r=>r===1?14:r;
+function pickRanks(x,k,exclude){                 // k distinct ranks, least-used first, random among ties
+  const c=[];
+  for(let r=1;r<=13;r++) if(!(exclude&&exclude.includes(r))) c.push({r,sc:x.ru[r]+Math.random()*x.noise});
+  return c.sort((a,b)=>a.sc-b.sc).slice(0,k).map(v=>v.r);
+}
+const nr=r=>[r,-1];
+const BUILD={
+  pair:x=>{const[r]=pickRanks(x,1);return [nr(r),nr(r)];},
+  trips:x=>{const[r]=pickRanks(x,1);return [nr(r),nr(r),nr(r)];},
+  quads:x=>{const[r]=pickRanks(x,1);return [nr(r),nr(r),nr(r),nr(r)];},
+  twopair:x=>{const[a,b]=pickRanks(x,2).sort((p,q)=>hi(p)-hi(q));return [nr(a),nr(a),nr(b),nr(b)];},
+  fullhouse:x=>{const[t]=pickRanks(x,1);const[p]=pickRanks(x,1,[t]);return [nr(t),nr(t),nr(t),nr(p),nr(p)];},
+  straight:x=>{
+    let best=null;
+    for(let s=1;s<=10;s++){
+      const rs=straightRanks(s), sc=rs.reduce((a,r)=>a+x.ru[r],0)+Math.random()*x.noise*2;
+      if(!best||sc<best.sc) best={sc,cards:rs.map(nr)};
+    }
+    return best.cards;
+  },
+  flush:()=>{const su=rnd(4);return [0,1,2,3,4].map(()=>[0,su]);},
+  sflush:()=>[0,1,2,3,4].map(()=>[0,-1]),
+  royal:()=>{const su=rnd(4);return straightRanks(10).map(r=>[r,su]);}
+};
+const BUILD_ORDER=[8,4,5,3,2,1,0,6,7];           // hardest constraints first
+function addHand(x,h){new Set(h.filter(c=>c[0]>0).map(c=>c[0])).forEach(r=>x.ru[r]++);}
+function tryPlan(fixed,noise){
+  const x={ru:new Array(14).fill(0),noise};
+  const plan=new Array(9);
+  fixed.forEach((h,i)=>{plan[i]=h;addHand(x,h);});
+  for(const i of BUILD_ORDER){
+    if(i<fixed.length) continue;
+    const h=BUILD[HANDS[i].id](x);
+    plan[i]=h; addHand(x,h);
+  }
+  const seen=new Set(); let cost=0;              // repeats count a little less in later rounds
+  plan.forEach((h,i)=>{
+    const rs=new Set(h.filter(c=>c[0]>0).map(c=>c[0])); let re=0;
+    rs.forEach(r=>{if(seen.has(r)) re++;});
+    rs.forEach(r=>seen.add(r));
+    cost+=re*(1+0.1*(8-i));
+  });
+  return {plan,cost};
+}
+function planRemaining(fixed){
+  let best=null,ties=0;
+  for(let a=0;a<1500;a++){
+    const r=tryPlan(fixed,0.6+Math.random()*2.4);
+    if(!best||r.cost<best.cost-1e-9){best=r;ties=1;}
+    else if(Math.abs(r.cost-best.cost)<1e-9&&Math.random()<1/(++ties)) best=r;
+  }
+  return best.plan;
+}
+// ==PLANNER-END==
+
+(function(){
+'use strict';
+const SUITS=['♠','♥','♣','♦'].map(s=>s+'︎');
+const SUIT_NAMES=['Spades','Hearts','Clubs','Diamonds'];
+const RED=[false,true,false,true];
+const RL=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const RN=['','Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Jack','Queen','King'];
+const pad=n=>String(n).padStart(2,'0');
+const $=id=>document.getElementById(id);
+const KEY='wedding-poker-draw-v2';
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));
+
+const el={eyebrow:$('eyebrow'),title:$('title'),rule:$('ruleText'),progress:$('progress'),stage:$('stage'),result:$('result'),
+  btn:$('drawBtn'),redraw:$('redrawBtn'),newBtn:$('newBtn'),sound:$('soundBtn'),list:$('roundList'),ranks:$('rankTracker'),note:$('trackerNote'),modal:$('modal')};
+
+let state={plan:null,drawn:0};   // drawn = rounds started; shown = rounds whose cards are fully revealed
+let shown=0,busy=false;
+
+/* ---------- storage ---------- */
+function valid(s){
+  return s&&Array.isArray(s.plan)&&s.plan.length===9&&Number.isInteger(s.drawn)&&s.drawn>=0&&s.drawn<=9&&
+    s.plan.every((h,i)=>Array.isArray(h)&&h.length===HANDS[i].n&&h.every(c=>Array.isArray(c)&&c[0]>=0&&c[0]<=13&&c[1]>=-1&&c[1]<=3&&
+      (HANDS[i].show==='rank'?c[0]>=1&&c[1]===-1:HANDS[i].show==='suit'?c[0]===0&&c[1]>=0:HANDS[i].show==='mystery'?c[0]===0&&c[1]===-1:c[0]>=1&&c[1]>=0)));
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return valid(s)?s:null;}catch(e){return null;}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+/* ---------- builders ---------- */
+const redOf=c=>c[1]>=0&&RED[c[1]];
+function faceHTML(c){                           // full card, number only, or suit only
+  const r=c[0],su=c[1];
+  if(r>0&&su>=0){
+    const corner=cls=>`<div class="corner ${cls}"><b>${RL[r]}</b><i>${SUITS[su]}</i></div>`;
+    return corner('tl')+`<div class="pip">${SUITS[su]}</div>`+corner('br');
+  }
+  if(r>0) return `<div class="corner tl"><b>${RL[r]}</b></div><div class="bigrank">${RL[r]}</div><div class="corner br"><b>${RL[r]}</b></div>`;
+  if(su<0) return `<div class="qmark">?</div>`;
+  return `<div class="pip">${SUITS[su]}</div>`;
+}
+function cardEl(c,i,up){
+  const d=document.createElement('div');
+  d.className='card'+(up?' up':''); d.style.setProperty('--i',i);
+  d.innerHTML=`<div class="card-inner"><div class="face back"></div><div class="face front${redOf(c)?' red':''}">${faceHTML(c)}</div></div>`;
+  return d;
+}
+function flatEl(c){
+  const d=document.createElement('div');
+  d.className='card flat';
+  d.innerHTML=`<div class="face front${redOf(c)?' red':''}">${faceHTML(c)}</div>`;
+  return d;
+}
+function randLike(c){
+  const R=1+Math.floor(Math.random()*13),S=Math.floor(Math.random()*4);
+  if(c[0]===0&&c[1]===-1) return [R,S];          // ? cards spin through full cards
+  return c[0]>0?(c[1]>=0?[R,S]:[R,-1]):[0,S];
+}
+function reelEl(c,i,spins){
+  const reel=document.createElement('div'); reel.className='reel'; reel.style.setProperty('--i',i);
+  const strip=document.createElement('div'); strip.className='strip';
+  let prev=c;
+  for(let k=0;k<spins;k++){
+    let x; do{x=randLike(c);}while(x[0]===prev[0]&&x[1]===prev[1]);
+    prev=x; strip.appendChild(flatEl(x));
+  }
+  strip.appendChild(flatEl(c));
+  strip.style.setProperty('--n',spins+1);
+  reel.appendChild(strip); return reel;
+}
+const cellName=c=>c[1]>=0?`${RN[c[0]]} of ${SUIT_NAMES[c[1]]}`:RN[c[0]];
+
+function renderProgress(){
+  el.progress.innerHTML=HANDS.map((h,i)=>{
+    const cls=state.drawn>0&&i===state.drawn-1?'current':(i<state.drawn?'done':'');
+    return `<li class="${cls}"><span class="n">${pad(i+1)}</span><span class="l">${h.short}</span></li>`;
+  }).join('');
+}
+function renderList(){
+  el.list.innerHTML='';
+  HANDS.forEach((h,i)=>{
+    const t=document.createElement('div');
+    const isCur=state.drawn>0&&i===state.drawn-1;
+    t.className='tile '+(isCur?'current':(i<state.drawn?'done':'todo'));
+    t.innerHTML=`<span class="num">${pad(i+1)}</span><div><h3>${h.name}</h3><p>${h.desc}</p></div><div class="cards"></div>`;
+    const box=t.querySelector('.cards');
+    if(i<shown) state.plan[i].forEach((c,k)=>box.appendChild(cardEl(c,k,true)));
+    else box.innerHTML='<span class="none">Not drawn yet</span>';
+    el.list.appendChild(t);
+  });
+}
+function renderRanks(){
+  const cnt=new Array(14).fill(0);
+  for(let i=0;i<shown;i++) new Set(state.plan[i].filter(c=>c[0]>0).map(c=>c[0])).forEach(r=>cnt[r]++);
+  el.ranks.innerHTML='';
+  for(let r=1;r<=13;r++){
+    const d=document.createElement('div');
+    d.className='rank'+(cnt[r]?' used':'');
+    d.innerHTML=`${RL[r]}<small>${cnt[r]>1?'×'+cnt[r]:''}</small>`;
+    el.ranks.appendChild(d);
+  }
+  const used=cnt.slice(1).filter(Boolean).length, rep=cnt.reduce((a,c)=>a+Math.max(0,c-1),0);
+  el.note.textContent=shown?`${used} of 13 numbers drawn · ${rep?rep+(rep>1?' repeats':' repeat'):'no repeats'} so far`:'No rounds drawn yet';
+}
+function renderChrome(){
+  renderProgress(); renderList(); renderRanks();
+  el.btn.disabled=busy;
+  el.btn.textContent=busy?'Drawing…':state.drawn===0?'Begin Round 01':state.drawn>=9?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
+  el.btn.classList.toggle('pulse',!busy);
+  el.redraw.disabled=busy||state.drawn<1;
+  el.newBtn.disabled=busy;
+}
+function setTitle(text){
+  el.title.classList.add('swap');
+  setTimeout(()=>{el.title.textContent=text;el.title.classList.remove('swap');},reduce?0:300);
+}
+
+/* ---------- screens ---------- */
+function renderIdle(){
+  el.eyebrow.textContent='Nine rounds · one deck';
+  el.title.textContent='The Poker Draw';
+  el.rule.textContent='Press the button and let the reels decide.';
+  el.stage.className='stage idle'; el.stage.innerHTML='';
+  for(let i=0;i<5;i++) el.stage.appendChild(cardEl([1,0],i,false));
+  el.result.classList.remove('show'); el.result.innerHTML='';
+}
+// last reel stops ~5.5s after the spin starts; earlier reels stop 0.6s apart
+const spinDur=(i,n)=>5.5-(n-1-i)*0.6;
+async function reveal(idx,animate){
+  busy=true; shown=idx; renderChrome();
+  const h=HANDS[idx];
+  el.eyebrow.textContent=`Round ${pad(idx+1)} of 09`;
+  el.rule.textContent=h.desc;
+  setTitle(h.name);
+  el.result.classList.remove('show');
+  el.stage.className='stage'; el.stage.innerHTML='';
+  const cells=state.plan[idx];
+  {
+    const reels=cells.map((c,i)=>reelEl(c,i,animate?Math.round(spinDur(i,cells.length)*5):0));
+    reels.forEach(r=>{if(animate) r.classList.add('enter'); el.stage.appendChild(r);});
+    if(animate){
+      await sleep(600+reels.length*90);
+      let longest=0;
+      const t0=soundStart(); if(t0) soundSpinUp(t0);
+      reels.forEach((r,i)=>{
+        const dur=spinDur(i,reels.length), strip=r.firstChild; longest=Math.max(longest,dur);
+        if(t0) soundReel(t0,i,dur,Math.round(dur*5),reels.length);
+        r.classList.remove('enter');
+        strip.style.setProperty('--dur',dur+'s');
+        strip.classList.add('spinning'); void strip.offsetWidth; strip.classList.add('go');
+        setTimeout(()=>strip.classList.remove('spinning'),dur*650);
+        setTimeout(()=>r.classList.add('landed'),dur*1000);
+      });
+      if(t0) soundFinale(t0+longest+0.12,idx===8);
+      await sleep(longest*1000+400);
+    }else reels.forEach(r=>r.classList.add('landed'));
+  }
+  el.result.classList.toggle('big',h.show==='mystery');
+  const txt=h.show==='mystery'?'Straight Flush':h.show==='suit'?'All '+SUIT_NAMES[cells[0][1]]:cells.map(cellName).join('<span class="sep">·</span>');
+  el.result.innerHTML=(h.show==='mystery'?'':'<span class="lbl">The draw</span>')+txt;
+  el.result.classList.add('show');
+  shown=idx+1; busy=false; renderChrome();
+  if(idx===8&&animate) confetti();
+}
+
+/* ---------- sound (synthesised in the browser, no audio files) ---------- */
+let actx=null,master=null,noiseBuf=null,soundOn=true;
+try{soundOn=localStorage.getItem('wedding-poker-sound')!=='off';}catch(e){}
+function unlock(){                               // must be called from a click / key press
+  if(!actx){
+    try{
+      const C=window.AudioContext||window.webkitAudioContext; actx=new C();
+      master=actx.createGain(); master.gain.value=soundOn?0.85:0;
+      const comp=actx.createDynamicsCompressor(); master.connect(comp); comp.connect(actx.destination);
+      const len=Math.floor(actx.sampleRate*0.25); noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    }catch(e){actx=null;}
+  }
+  if(actx&&actx.state==='suspended') actx.resume();
+}
+function setSound(on){
+  soundOn=on; try{localStorage.setItem('wedding-poker-sound',on?'on':'off');}catch(e){}
+  if(master) master.gain.setTargetAtTime(on?0.85:0,actx.currentTime,0.02);
+  el.sound.textContent='Sound: '+(on?'on':'off'); el.sound.setAttribute('aria-pressed',on);
+}
+function noiseHit(t,freq,q,vol,dur){
+  const src=actx.createBufferSource(); src.buffer=noiseBuf;
+  const f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q;
+  const g=actx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t+dur+0.03);
+}
+function tone(t,freq,dur,vol,type,endFreq){
+  const o=actx.createOscillator(); o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if(endFreq) o.frequency.exponentialRampToValueAtTime(endFreq,t+dur);
+  const g=actx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.03);
+}
+// the reels use cubic-bezier(.25,.55,.25,1): sample it so every tick lands when a card passes
+const EASE=(()=>{const X=[],Y=[];for(let k=0;k<=400;k++){const u=k/400,a=3*(1-u)*(1-u)*u,b=3*(1-u)*u*u;
+  X.push(a*.25+b*.25+u*u*u);Y.push(a*.55+b+u*u*u);}return {X,Y};})();
+function soundStart(){return (!soundOn||reduce||!actx)?null:actx.currentTime+0.03;}
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5,1567.98,1760]; // C major pentatonic: always sounds happy
+const LAST=[1046.5,880,783.99,659.25,587.33];    // the last reel lands on the highest note
+function marimba(t,f,v){tone(t,f,0.3,v,'sine');tone(t,f*4,0.07,v*0.3,'sine');}
+function bell(t,f,v,d){tone(t,f,d,v,'sine');tone(t,f*2,d*0.55,v*0.4,'sine');tone(t,f*4,d*0.2,v*0.15,'sine');}
+function claps(t,n,span,vol){
+  for(let k=0;k<n;k++) noiseHit(t+Math.random()*span,1100+Math.random()*1300,0.9,vol*(0.6+Math.random()*0.4),0.05);
+}
+function twinkle(t,n,span,vol){
+  for(let k=0;k<n;k++) bell(t+Math.random()*span,PENTA[5+rnd(5)],vol,0.45);
+}
+function soundSpinUp(t0){                         // bright little rising run
+  [0,1,2,3,4].forEach(k=>marimba(t0+k*0.05,PENTA[k],0.1));
+}
+function soundReel(t0,i,dur,spins,n){
+  let j=0;
+  for(let k=1;k<=spins;k++){                      // a xylophone note for every card that scrolls past
+    while(j<EASE.Y.length-1&&EASE.Y[j]*spins<k) j++;
+    marimba(t0+EASE.X[j]*dur,PENTA[(k+i*3)%PENTA.length]*0.5,0.05);
+  }
+  const ts=t0+dur, f=LAST[Math.min(4,n-1-i)];
+  tone(ts,330,0.13,0.2,'sine',990);               // happy "pop"
+  bell(ts,f,0.17,0.9); bell(ts+0.07,f*2,0.05,0.4);
+}
+function soundFinale(t,grand){
+  const C=[523.25,659.25,783.99,1046.5,1318.5,1567.98];
+  if(!grand){                                     // da-da-da-DAA!
+    [0,1,2].forEach(k=>bell(t+k*0.11,C[k],0.14,0.6));
+    const tt=t+0.36; bell(tt,C[3],0.18,1.5); [0,1,2].forEach(k=>bell(tt,C[k],0.09,1.6));
+    twinkle(tt+0.05,6,0.6,0.045); claps(t+0.3,10,1.0,0.07);
+    return;
+  }
+  C.forEach((f,k)=>bell(t+k*0.075,f,0.13,0.7));   // big celebration
+  const tt=t+0.6;
+  [0,1,2,3,4].forEach(k=>bell(tt,C[k],0.11,2.8)); tone(tt,261.63,2.2,0.16,'triangle'); tone(tt,130.81,2.2,0.12,'sine');
+  twinkle(tt,16,1.8,0.05); claps(tt-0.1,36,2.6,0.07);
+}
+
+/* ---------- actions ---------- */
+function newGame(){
+  state={plan:planRemaining([]),drawn:0}; shown=0; save();
+  renderIdle(); renderChrome();
+}
+function onDraw(){
+  unlock();
+  if(busy) return;
+  if(state.drawn>=9){newGame();return;}
+  state.drawn++; save(); reveal(state.drawn-1,true);
+}
+function onRedraw(){
+  unlock();
+  if(busy||state.drawn<1) return;
+  const fixed=state.plan.slice(0,state.drawn-1), old=JSON.stringify(state.plan[state.drawn-1]);
+  let p=planRemaining(fixed);
+  for(let k=0;k<6&&JSON.stringify(p[state.drawn-1])===old;k++) p=planRemaining(fixed);
+  state.plan=p; save(); reveal(state.drawn-1,true);
+}
+function askNew(){
+  if(busy) return;
+  if(state.drawn===0||state.drawn>=9){newGame();return;}
+  el.modal.hidden=false; $('dlgCancel').focus();
+}
+function closeModal(){el.modal.hidden=true; el.btn.focus();}
+
+function confetti(){
+  if(reduce) return;
+  const cols=['#c9a468','#a8814b','#e8d3a8','#f6ead2','#8a6836'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('i'); c.className='confetti';
+    c.style.cssText=`left:${Math.random()*100}vw;width:${5+Math.random()*6}px;height:${9+Math.random()*9}px;background:${cols[i%cols.length]};--x:${(Math.random()-.5)*240}px;--r:${(Math.random()*900-450)|0}deg;animation-duration:${2.6+Math.random()*2.6}s;animation-delay:${Math.random()*.9}s;opacity:.92`;
+    document.body.appendChild(c); setTimeout(()=>c.remove(),6500);
+  }
+}
+function sparkles(){
+  const host=$('sparkles'), cols=['#ffffff','#e2c48f','#fffaf0'];
+  for(let i=0;i<34;i++){
+    const s=document.createElement('span'); s.className='sp';
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--s:${6+Math.random()*10}px;--d:${3+Math.random()*4}s;--dl:${-Math.random()*6}s;--c:${cols[i%3]}`;
+    host.appendChild(s);
+  }
+}
+
+/* ---------- wiring ---------- */
+el.btn.addEventListener('click',onDraw);
+el.redraw.addEventListener('click',onRedraw);
+el.newBtn.addEventListener('click',askNew);
+el.sound.addEventListener('click',()=>{
+  unlock(); setSound(!soundOn);
+  if(soundOn&&actx){const t=actx.currentTime+0.02; tone(t,784,0.35,0.12,'triangle'); tone(t+0.09,1046.5,0.45,0.12,'triangle');}
+});
+$('dlgCancel').addEventListener('click',closeModal);
+$('dlgOk').addEventListener('click',()=>{el.modal.hidden=true;newGame();el.btn.focus();});
+el.modal.addEventListener('click',e=>{if(e.target===el.modal) closeModal();});
+document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault(); const t=$(a.dataset.go); if(t) t.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}));
+addEventListener('keydown',e=>{
+  if(!el.modal.hidden){if(e.key==='Escape') closeModal();return;}
+  if(e.repeat) return;
+  if((e.key===' '||e.key==='Enter')&&!/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){
+    e.preventDefault(); onDraw();
+  }
+});
+
+/* ---------- start ---------- */
+sparkles();
+setSound(soundOn);
+const saved=load();
+if(saved){
+  state=saved; shown=state.drawn;
+  if(state.drawn>0) reveal(state.drawn-1,false); else renderIdle();
+  renderChrome();
+}else{
+  newGame();
+}
+})();
+</script>
+</body>
+</html>

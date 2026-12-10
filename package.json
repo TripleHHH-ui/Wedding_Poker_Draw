@@ -1,0 +1,8 @@
+{
+  "name": "wedding-poker-draw",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nine-round poker card draw game for a wedding party",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
