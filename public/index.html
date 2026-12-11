@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wedding Poker Draw</title>
-<meta name="claude:search" content="A ten-round poker card draw game for a party host to run on a big screen. One large button spins slot machine style reels that land on random numbers, suits or cards for each target hand, from a pair up to a royal flush, with no card repeated and as few repeated numbers as possible. Soft cream and gold look with thin elegant lettering. Also known as a poker hand lucky draw or card dealing game.">
+<meta name="claude:search" content="A nine-round poker card draw game for a party host to run on a big screen. One large button spins slot machine style reels that land on random numbers, suits or cards for each target hand, from a pair up to a royal flush, with no card repeated and as few repeated numbers as possible. Soft cream and gold look with thin elegant lettering. Also known as a poker hand lucky draw or card dealing game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Italiana&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -217,7 +217,7 @@ footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3
 
 <main>
   <section id="draw" class="hero">
-    <p class="eyebrow" id="eyebrow">Ten rounds · one deck</p>
+    <p class="eyebrow" id="eyebrow">Nine rounds · one deck</p>
     <h1 id="title">The Poker Draw</h1>
     <p class="rule-text" id="ruleText">Press the button and let the reels decide.</p>
     <div class="gold-rule"></div>
@@ -238,7 +238,7 @@ footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3
   </section>
 
   <section id="rounds" class="section">
-    <p class="eyebrow">The ten rounds</p>
+    <p class="eyebrow">The nine rounds</p>
     <h2>Hands to Draw</h2>
     <div class="gold-rule"></div>
     <div class="round-grid" id="roundList"></div>
@@ -267,16 +267,15 @@ footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3
 
 <script>
 // ==PLANNER-START==
-/* Pure game logic: plans all ten hands up front.
+/* Pure game logic: plans all nine hands up front.
    cell = [rank, suit]; rank 0 = "no number shown", suit -1 = "no suit shown".
-   Rounds 1, 2 and 4-7 show numbers only, rounds 3 and 8 show suits only, round 9 shows ? cards
-   (just the name), round 10 shows full cards. Numbers are repeated as little as
+   Rounds 1-6 show numbers only, round 7 shows a suit only, round 8 shows ? cards
+   (just the name), round 9 shows full cards. Numbers are repeated as little as
    possible, and later rounds are allowed to repeat before earlier ones are.   */
 const HANDS=[
   {id:'pair',     name:'A Pair',          short:'Pair',     n:2, show:'rank', desc:'2 cards of the same value'},
   {id:'trips',    name:'Three of a Kind', short:'Three',    n:3, show:'rank', desc:'3 cards of the same value'},
-  {id:'suits',    name:'Four Suits',      short:'Suits',    n:4, show:'suit', desc:'4 cards, each with a random suit'},
-  {id:'quads',   name:'Four of a Kind',  short:'Four',     n:4, show:'rank', desc:'4 cards of the same value'},
+  {id:'quads',    name:'Four of a Kind',  short:'Four',     n:4, show:'rank', desc:'4 cards of the same value'},
   {id:'twopair',  name:'Two Pairs',       short:'Two Pair', n:4, show:'rank', desc:'4 cards forming 2 different pairs'},
   {id:'straight', name:'Straight',        short:'Straight', n:5, show:'rank', desc:'5 consecutive cards'},
   {id:'fullhouse',name:'Full House',      short:'Full',     n:5, show:'rank', desc:'3 of a kind + 1 pair'},
@@ -284,7 +283,6 @@ const HANDS=[
   {id:'sflush',   name:'Straight Flush',  short:'Str. Fl.', n:5, show:'mystery', desc:'5 consecutive cards, all of the same suit'},
   {id:'royal',    name:'Royal Flush',     short:'Royal',    n:5, show:'full', desc:'10, J, Q, K, A — all of the same suit'}
 ];
-const N=HANDS.length;                            // number of rounds
 const rnd=n=>Math.floor(Math.random()*n);
 const straightRanks=s=>[0,1,2,3,4].map(k=>{const r=s+k;return r===14?1:r;});   // s=1 (A-5) … s=10 (10-A)
 const hi=r=>r===1?14:r;
@@ -308,20 +306,15 @@ const BUILD={
     }
     return best.cards;
   },
-  suits:()=>{                                    // 4 cards, a random suit each (never all the same, that would be a flush)
-    let s; do{s=[0,1,2,3].map(()=>rnd(4));}while(new Set(s).size===1);
-    return s.map(su=>[0,su]);
-  },
   flush:()=>{const su=rnd(4);return [0,1,2,3,4].map(()=>[0,su]);},
   sflush:()=>[0,1,2,3,4].map(()=>[0,-1]),
   royal:()=>{const su=rnd(4);return straightRanks(10).map(r=>[r,su]);}
 };
-const BUILD_ORDER=['royal','straight','fullhouse','twopair','quads','trips','pair','flush','sflush','suits']
-  .map(id=>HANDS.findIndex(h=>h.id===id));       // hardest constraints first
+const BUILD_ORDER=[8,4,5,3,2,1,0,6,7];           // hardest constraints first
 function addHand(x,h){new Set(h.filter(c=>c[0]>0).map(c=>c[0])).forEach(r=>x.ru[r]++);}
 function tryPlan(fixed,noise){
   const x={ru:new Array(14).fill(0),noise};
-  const plan=new Array(N);
+  const plan=new Array(9);
   fixed.forEach((h,i)=>{if(!h) return; plan[i]=h;addHand(x,h);});   // fixed may have gaps (undefined = free to re-plan)
   for(const i of BUILD_ORDER){
     if(fixed[i]) continue;
@@ -333,7 +326,7 @@ function tryPlan(fixed,noise){
     const rs=new Set(h.filter(c=>c[0]>0).map(c=>c[0])); let re=0;
     rs.forEach(r=>{if(seen.has(r)) re++;});
     rs.forEach(r=>seen.add(r));
-    cost+=re*(1+0.1*(N-1-i));
+    cost+=re*(1+0.1*(8-i));
   });
   return {plan,cost};
 }
@@ -369,7 +362,7 @@ let shown=0,busy=false;
 
 /* ---------- storage ---------- */
 function valid(s){
-  return s&&Array.isArray(s.plan)&&s.plan.length===N&&Number.isInteger(s.drawn)&&s.drawn>=0&&s.drawn<=N&&
+  return s&&Array.isArray(s.plan)&&s.plan.length===9&&Number.isInteger(s.drawn)&&s.drawn>=0&&s.drawn<=9&&
     s.plan.every((h,i)=>Array.isArray(h)&&h.length===HANDS[i].n&&h.every(c=>Array.isArray(c)&&c[0]>=0&&c[0]<=13&&c[1]>=-1&&c[1]<=3&&
       (HANDS[i].show==='rank'?c[0]>=1&&c[1]===-1:HANDS[i].show==='suit'?c[0]===0&&c[1]>=0:HANDS[i].show==='mystery'?c[0]===0&&c[1]===-1:c[0]>=1&&c[1]>=0)));
 }
@@ -462,7 +455,7 @@ function renderChrome(){
   renderProgress(); renderList(); renderRanks();
   el.btn.disabled=busy;
   const review=state.cur>0&&state.cur<state.drawn;   // looking at an earlier round (can still be redrawn on its own)
-  el.btn.textContent=busy?'Drawing…':review?`Next · Round ${pad(state.cur+1)}`:state.drawn===0?'Begin Round 01':state.drawn>=N?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
+  el.btn.textContent=busy?'Drawing…':review?`Next · Round ${pad(state.cur+1)}`:state.drawn===0?'Begin Round 01':state.drawn>=9?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
   el.btn.classList.toggle('pulse',!busy);
   el.prev.disabled=busy||state.cur<=1;
   el.redraw.disabled=busy||state.drawn<1;
@@ -475,7 +468,7 @@ function setTitle(text){
 
 /* ---------- screens ---------- */
 function renderIdle(){
-  el.eyebrow.textContent='Ten rounds · one deck';
+  el.eyebrow.textContent='Nine rounds · one deck';
   el.title.textContent='The Poker Draw';
   el.rule.textContent='Press the button and let the reels decide.';
   el.stage.className='stage idle'; el.stage.innerHTML='';
@@ -488,7 +481,7 @@ async function reveal(idx,animate){
   busy=true; state.cur=idx+1; save();
   shown=(animate&&idx+1>=state.drawn)?idx:state.drawn; renderChrome();     // the newest round hides its own cards until the reels land
   const h=HANDS[idx];
-  el.eyebrow.textContent=`Round ${pad(idx+1)} of ${pad(N)}`+(idx+1<state.drawn?' · already drawn':'');
+  el.eyebrow.textContent=`Round ${pad(idx+1)} of 09`+(idx+1<state.drawn?' · already drawn':'');
   el.rule.textContent=h.desc;
   setTitle(h.name);
   el.result.classList.remove('show');
@@ -510,16 +503,16 @@ async function reveal(idx,animate){
         setTimeout(()=>strip.classList.remove('spinning'),dur*650);
         setTimeout(()=>r.classList.add('landed'),dur*1000);
       });
-      if(t0) soundFinale(t0+longest+0.12,idx===N-1);
+      if(t0) soundFinale(t0+longest+0.12,idx===8);
       await sleep(longest*1000+400);
     }else reels.forEach(r=>r.classList.add('landed'));
   }
   el.result.classList.toggle('big',h.show==='mystery');
-  const txt=h.show==='mystery'?'Straight Flush':h.show==='suit'?(new Set(cells.map(c=>c[1])).size===1?'All '+SUIT_NAMES[cells[0][1]]:cells.map(c=>SUIT_NAMES[c[1]]).join('<span class="sep">·</span>')):cells.map(cellName).join('<span class="sep">·</span>');
+  const txt=h.show==='mystery'?'Straight Flush':h.show==='suit'?'All '+SUIT_NAMES[cells[0][1]]:cells.map(cellName).join('<span class="sep">·</span>');
   el.result.innerHTML=(h.show==='mystery'?'':'<span class="lbl">The draw</span>')+txt;
   el.result.classList.add('show');
   shown=state.drawn; busy=false; renderChrome();
-  if(idx===N-1&&animate) confetti();
+  if(idx===8&&animate) confetti();
 }
 
 /* ---------- sound (synthesised in the browser, no audio files) ---------- */
@@ -604,7 +597,7 @@ function onDraw(){
   unlock();
   if(busy) return;
   if(state.cur>0&&state.cur<state.drawn){reveal(state.cur,false);return;}   // step forward through rounds already drawn
-  if(state.drawn>=N){newGame();return;}
+  if(state.drawn>=9){newGame();return;}
   state.drawn++; save(); reveal(state.drawn-1,true);
 }
 function onPrev(){
@@ -624,7 +617,7 @@ function onRedraw(){
 }
 function askNew(){
   if(busy) return;
-  if(state.drawn===0||state.drawn>=N){newGame();return;}
+  if(state.drawn===0||state.drawn>=9){newGame();return;}
   el.modal.hidden=false; $('dlgCancel').focus();
 }
 function closeModal(){el.modal.hidden=true; el.btn.focus();}
