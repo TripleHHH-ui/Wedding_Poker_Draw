@@ -161,10 +161,8 @@ footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3
   .progress .l{display:none}
   .tile .num{font-size:38px}
 }
-@media (prefers-reduced-motion:reduce){
-  *{animation:none!important;transition-duration:.01ms!important}
-  html{scroll-behavior:auto}
-}
+/* Reduced-motion is deliberately NOT honoured: this is a party game, and phones with
+   "Reduce Motion" / "Remove animations" switched on must still get the slot-machine reels. */
 </style>
 </head>
 <body>
@@ -351,7 +349,7 @@ const RN=['','Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten
 const pad=n=>String(n).padStart(2,'0');
 const $=id=>document.getElementById(id);
 const KEY='wedding-poker-draw-v2';
-const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=false;   // same spin, sound and confetti on every device (see note in the CSS)
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));
 
 const el={eyebrow:$('eyebrow'),title:$('title'),rule:$('ruleText'),progress:$('progress'),stage:$('stage'),result:$('result'),
