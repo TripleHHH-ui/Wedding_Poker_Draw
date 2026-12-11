@@ -226,6 +226,8 @@ footer{text-align:center;padding:10px 20px 54px;font-size:10px;letter-spacing:.3
     <button class="draw-btn pulse" id="drawBtn" type="button">Begin Round 01</button>
     <p class="hint">or press Space</p>
     <div class="mini">
+      <button class="link" id="prevBtn" type="button" disabled>← Previous round</button>
+      <span aria-hidden="true">·</span>
       <button class="link" id="redrawBtn" type="button" disabled>Redraw this round</button>
       <span aria-hidden="true">·</span>
       <button class="link" id="newBtn" type="button">New game</button>
@@ -352,9 +354,9 @@ const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').m
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));
 
 const el={eyebrow:$('eyebrow'),title:$('title'),rule:$('ruleText'),progress:$('progress'),stage:$('stage'),result:$('result'),
-  btn:$('drawBtn'),redraw:$('redrawBtn'),newBtn:$('newBtn'),sound:$('soundBtn'),list:$('roundList'),ranks:$('rankTracker'),note:$('trackerNote'),modal:$('modal')};
+  btn:$('drawBtn'),prev:$('prevBtn'),redraw:$('redrawBtn'),newBtn:$('newBtn'),sound:$('soundBtn'),list:$('roundList'),ranks:$('rankTracker'),note:$('trackerNote'),modal:$('modal')};
 
-let state={plan:null,drawn:0};   // drawn = rounds started; shown = rounds whose cards are fully revealed
+let state={plan:null,drawn:0,cur:0};   // drawn = furthest round started; cur = round on screen (can be earlier); shown = rounds whose cards are fully revealed
 let shown=0,busy=false;
 
 /* ---------- storage ---------- */
@@ -363,7 +365,14 @@ function valid(s){
     s.plan.every((h,i)=>Array.isArray(h)&&h.length===HANDS[i].n&&h.every(c=>Array.isArray(c)&&c[0]>=0&&c[0]<=13&&c[1]>=-1&&c[1]<=3&&
       (HANDS[i].show==='rank'?c[0]>=1&&c[1]===-1:HANDS[i].show==='suit'?c[0]===0&&c[1]>=0:HANDS[i].show==='mystery'?c[0]===0&&c[1]===-1:c[0]>=1&&c[1]>=0)));
 }
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return valid(s)?s:null;}catch(e){return null;}}
+function load(){
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(!valid(s)) return null;
+    if(!Number.isInteger(s.cur)||s.cur<0||s.cur>s.drawn) s.cur=s.drawn;   // older saves have no "cur"
+    return s;
+  }catch(e){return null;}
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 
 /* ---------- builders ---------- */
@@ -411,7 +420,7 @@ const cellName=c=>c[1]>=0?`${RN[c[0]]} of ${SUIT_NAMES[c[1]]}`:RN[c[0]];
 
 function renderProgress(){
   el.progress.innerHTML=HANDS.map((h,i)=>{
-    const cls=state.drawn>0&&i===state.drawn-1?'current':(i<state.drawn?'done':'');
+    const cls=state.cur>0&&i===state.cur-1?'current':(i<state.drawn?'done':'');
     return `<li class="${cls}"><span class="n">${pad(i+1)}</span><span class="l">${h.short}</span></li>`;
   }).join('');
 }
@@ -419,7 +428,7 @@ function renderList(){
   el.list.innerHTML='';
   HANDS.forEach((h,i)=>{
     const t=document.createElement('div');
-    const isCur=state.drawn>0&&i===state.drawn-1;
+    const isCur=state.cur>0&&i===state.cur-1;
     t.className='tile '+(isCur?'current':(i<state.drawn?'done':'todo'));
     t.innerHTML=`<span class="num">${pad(i+1)}</span><div><h3>${h.name}</h3><p>${h.desc}</p></div><div class="cards"></div>`;
     const box=t.querySelector('.cards');
@@ -444,9 +453,11 @@ function renderRanks(){
 function renderChrome(){
   renderProgress(); renderList(); renderRanks();
   el.btn.disabled=busy;
-  el.btn.textContent=busy?'Drawing…':state.drawn===0?'Begin Round 01':state.drawn>=9?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
+  const review=state.cur>0&&state.cur<state.drawn;   // looking at an earlier round
+  el.btn.textContent=busy?'Drawing…':review?`Next · Round ${pad(state.cur+1)}`:state.drawn===0?'Begin Round 01':state.drawn>=9?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
   el.btn.classList.toggle('pulse',!busy);
-  el.redraw.disabled=busy||state.drawn<1;
+  el.prev.disabled=busy||state.cur<=1;
+  el.redraw.disabled=busy||state.drawn<1||review;
   el.newBtn.disabled=busy;
 }
 function setTitle(text){
@@ -466,9 +477,10 @@ function renderIdle(){
 // last reel stops ~5.5s after the spin starts; earlier reels stop 0.6s apart
 const spinDur=(i,n)=>5.5-(n-1-i)*0.6;
 async function reveal(idx,animate){
-  busy=true; shown=idx; renderChrome();
+  busy=true; state.cur=idx+1; save();
+  shown=animate?idx:state.drawn; renderChrome();     // a brand-new draw hides its own cards until the reels land
   const h=HANDS[idx];
-  el.eyebrow.textContent=`Round ${pad(idx+1)} of 09`;
+  el.eyebrow.textContent=`Round ${pad(idx+1)} of 09`+(idx+1<state.drawn?' · already drawn':'');
   el.rule.textContent=h.desc;
   setTitle(h.name);
   el.result.classList.remove('show');
@@ -498,7 +510,7 @@ async function reveal(idx,animate){
   const txt=h.show==='mystery'?'Straight Flush':h.show==='suit'?'All '+SUIT_NAMES[cells[0][1]]:cells.map(cellName).join('<span class="sep">·</span>');
   el.result.innerHTML=(h.show==='mystery'?'':'<span class="lbl">The draw</span>')+txt;
   el.result.classList.add('show');
-  shown=idx+1; busy=false; renderChrome();
+  shown=state.drawn; busy=false; renderChrome();
   if(idx===8&&animate) confetti();
 }
 
@@ -577,18 +589,24 @@ function soundFinale(t,grand){
 
 /* ---------- actions ---------- */
 function newGame(){
-  state={plan:planRemaining([]),drawn:0}; shown=0; save();
+  state={plan:planRemaining([]),drawn:0,cur:0}; shown=0; save();
   renderIdle(); renderChrome();
 }
 function onDraw(){
   unlock();
   if(busy) return;
+  if(state.cur>0&&state.cur<state.drawn){reveal(state.cur,false);return;}   // step forward through rounds already drawn
   if(state.drawn>=9){newGame();return;}
   state.drawn++; save(); reveal(state.drawn-1,true);
 }
+function onPrev(){
+  unlock();
+  if(busy||state.cur<=1) return;
+  reveal(state.cur-2,false);                      // show the earlier round as it was drawn, no re-spin
+}
 function onRedraw(){
   unlock();
-  if(busy||state.drawn<1) return;
+  if(busy||state.drawn<1||state.cur<state.drawn) return;   // only the latest round can be redrawn
   const fixed=state.plan.slice(0,state.drawn-1), old=JSON.stringify(state.plan[state.drawn-1]);
   let p=planRemaining(fixed);
   for(let k=0;k<6&&JSON.stringify(p[state.drawn-1])===old;k++) p=planRemaining(fixed);
@@ -621,6 +639,7 @@ function sparkles(){
 
 /* ---------- wiring ---------- */
 el.btn.addEventListener('click',onDraw);
+el.prev.addEventListener('click',onPrev);
 el.redraw.addEventListener('click',onRedraw);
 el.newBtn.addEventListener('click',askNew);
 el.sound.addEventListener('click',()=>{
@@ -636,6 +655,7 @@ document.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',e=>
 addEventListener('keydown',e=>{
   if(!el.modal.hidden){if(e.key==='Escape') closeModal();return;}
   if(e.repeat) return;
+  if(e.key==='ArrowLeft'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){e.preventDefault();onPrev();return;}
   if((e.key===' '||e.key==='Enter')&&!/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){
     e.preventDefault(); onDraw();
   }
@@ -647,7 +667,7 @@ setSound(soundOn);
 const saved=load();
 if(saved){
   state=saved; shown=state.drawn;
-  if(state.drawn>0) reveal(state.drawn-1,false); else renderIdle();
+  if(state.drawn>0) reveal(state.cur>0?state.cur-1:state.drawn-1,false); else renderIdle();
   renderChrome();
 }else{
   newGame();
