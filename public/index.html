@@ -314,9 +314,9 @@ function addHand(x,h){new Set(h.filter(c=>c[0]>0).map(c=>c[0])).forEach(r=>x.ru[
 function tryPlan(fixed,noise){
   const x={ru:new Array(14).fill(0),noise};
   const plan=new Array(9);
-  fixed.forEach((h,i)=>{plan[i]=h;addHand(x,h);});
+  fixed.forEach((h,i)=>{if(!h) return; plan[i]=h;addHand(x,h);});   // fixed may have gaps (undefined = free to re-plan)
   for(const i of BUILD_ORDER){
-    if(i<fixed.length) continue;
+    if(fixed[i]) continue;
     const h=BUILD[HANDS[i].id](x);
     plan[i]=h; addHand(x,h);
   }
@@ -453,11 +453,11 @@ function renderRanks(){
 function renderChrome(){
   renderProgress(); renderList(); renderRanks();
   el.btn.disabled=busy;
-  const review=state.cur>0&&state.cur<state.drawn;   // looking at an earlier round
+  const review=state.cur>0&&state.cur<state.drawn;   // looking at an earlier round (can still be redrawn on its own)
   el.btn.textContent=busy?'Drawing…':review?`Next · Round ${pad(state.cur+1)}`:state.drawn===0?'Begin Round 01':state.drawn>=9?'Play Again':`Draw Round ${pad(state.drawn+1)}`;
   el.btn.classList.toggle('pulse',!busy);
   el.prev.disabled=busy||state.cur<=1;
-  el.redraw.disabled=busy||state.drawn<1||review;
+  el.redraw.disabled=busy||state.drawn<1;
   el.newBtn.disabled=busy;
 }
 function setTitle(text){
@@ -478,7 +478,7 @@ function renderIdle(){
 const spinDur=(i,n)=>5.5-(n-1-i)*0.6;
 async function reveal(idx,animate){
   busy=true; state.cur=idx+1; save();
-  shown=animate?idx:state.drawn; renderChrome();     // a brand-new draw hides its own cards until the reels land
+  shown=(animate&&idx+1>=state.drawn)?idx:state.drawn; renderChrome();     // the newest round hides its own cards until the reels land
   const h=HANDS[idx];
   el.eyebrow.textContent=`Round ${pad(idx+1)} of 09`+(idx+1<state.drawn?' · already drawn':'');
   el.rule.textContent=h.desc;
@@ -606,11 +606,13 @@ function onPrev(){
 }
 function onRedraw(){
   unlock();
-  if(busy||state.drawn<1||state.cur<state.drawn) return;   // only the latest round can be redrawn
-  const fixed=state.plan.slice(0,state.drawn-1), old=JSON.stringify(state.plan[state.drawn-1]);
+  if(busy||state.cur<1) return;
+  const idx=state.cur-1;                          // the round on screen (latest or an earlier one)
+  // keep every other round that has already been drawn exactly as it was; only this round and the undrawn ones are re-planned
+  const fixed=state.plan.map((h,i)=>(i<state.drawn&&i!==idx)?h:undefined), old=JSON.stringify(state.plan[idx]);
   let p=planRemaining(fixed);
-  for(let k=0;k<6&&JSON.stringify(p[state.drawn-1])===old;k++) p=planRemaining(fixed);
-  state.plan=p; save(); reveal(state.drawn-1,true);
+  for(let k=0;k<6&&JSON.stringify(p[idx])===old;k++) p=planRemaining(fixed);
+  state.plan=p; save(); reveal(idx,true);
 }
 function askNew(){
   if(busy) return;
